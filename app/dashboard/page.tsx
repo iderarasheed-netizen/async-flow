@@ -3,22 +3,11 @@ import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { signout } from '@/app/login/actions'
-import { createTask, updateTaskStatus, deleteTask } from './actions'
-
-const COLUMNS = [
-  { id: 'todo', label: 'To Do' },
-  { id: 'in_progress', label: 'In Progress' },
-  { id: 'done', label: 'Done' },
-]
-
-const PRIORITY_COLORS: Record<string, string> = {
-  low: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
-  medium: 'bg-amber-500/10 text-amber-400 border-amber-500/30',
-  high: 'bg-rose-500/10 text-rose-400 border-rose-500/30',
-}
+import { createTask } from './actions'
+import TaskBoard from './TaskBoard'
 
 async function WorkspaceContent() {
-    await connection()
+  await connection()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -44,6 +33,7 @@ async function WorkspaceContent() {
       </header>
 
       <main className="max-w-7xl mx-auto mt-8 space-y-8">
+        {/* New Task Form */}
         <form
           action={createTask}
           className="bg-slate-900 border border-slate-800 rounded-xl p-5 grid grid-cols-1 md:grid-cols-5 gap-4 items-end"
@@ -96,81 +86,8 @@ async function WorkspaceContent() {
           </div>
         </form>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {COLUMNS.map((col) => {
-            const colTasks = (tasks || []).filter((t) => t.status === col.id)
-            return (
-              <section
-                key={col.id}
-                className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 flex flex-col gap-4"
-              >
-                <div className="flex items-center justify-between">
-                  <h2 className="font-semibold text-slate-200">{col.label}</h2>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">
-                    {colTasks.length}
-                  </span>
-                </div>
-
-                <div className="space-y-3">
-                  {colTasks.length === 0 && (
-                    <p className="text-xs text-slate-500 text-center py-6 border border-dashed border-slate-800 rounded-lg">
-                      No tasks in {col.label}
-                    </p>
-                  )}
-
-                  {colTasks.map((task) => (
-                    <div
-                      key={task.id}
-                      className="bg-slate-950 border border-slate-800 rounded-lg p-4 space-y-3"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <h3 className="font-medium text-sm text-slate-100">{task.title}</h3>
-                        <span
-                          className={`text-[11px] uppercase px-2 py-0.5 rounded border ${
-                            PRIORITY_COLORS[task.priority] || PRIORITY_COLORS.medium
-                          }`}
-                        >
-                          {task.priority}
-                        </span>
-                      </div>
-
-                      {task.description && (
-                        <p className="text-xs text-slate-400">{task.description}</p>
-                      )}
-
-                      {task.due_date && (
-                        <p className="text-[11px] text-slate-500">
-                          UTC: {new Date(task.due_date).toUTCString().slice(0, 22)}
-                        </p>
-                      )}
-
-                      <div className="flex items-center justify-between pt-2 border-t border-slate-900 text-xs">
-                        <div className="flex gap-2">
-                          {COLUMNS.filter((c) => c.id !== task.status).map((target) => (
-                            <form
-                              key={target.id}
-                              action={updateTaskStatus.bind(null, task.id, target.id)}
-                            >
-                              <button className="text-indigo-400 hover:underline cursor-pointer">
-                                → {target.label}
-                              </button>
-                            </form>
-                          ))}
-                        </div>
-
-                        <form action={deleteTask.bind(null, task.id)}>
-                          <button className="text-rose-400 hover:underline cursor-pointer">
-                            Delete
-                          </button>
-                        </form>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )
-          })}
-        </div>
+        {/* Interactive Search, Filter & Kanban Board */}
+        <TaskBoard tasks={tasks || []} />
       </main>
     </>
   )

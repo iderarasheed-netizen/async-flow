@@ -22,10 +22,28 @@ export async function createTask(formData: FormData) {
     status: 'todo',
   })
 
-  if (error) {
-    console.error('Supabase insert error:', error.message)
-  }
+  if (error) console.error('Supabase insert error:', error.message)
+  revalidatePath('/dashboard')
+}
 
+export async function updateTask(taskId: string, formData: FormData) {
+  const supabase = await createClient()
+  const title = formData.get('title') as string
+  const description = formData.get('description') as string
+  const priority = formData.get('priority') as string
+  const due_date = formData.get('due_date') as string
+
+  const { error } = await supabase
+    .from('tasks')
+    .update({
+      title,
+      description: description || null,
+      priority: priority || 'medium',
+      due_date: due_date ? new Date(due_date).toISOString() : null,
+    })
+    .eq('id', taskId)
+
+  if (error) console.error('Supabase edit error:', error.message)
   revalidatePath('/dashboard')
 }
 
@@ -36,10 +54,7 @@ export async function updateTaskStatus(taskId: string, newStatus: string) {
     .update({ status: newStatus })
     .eq('id', taskId)
 
-  if (error) {
-    console.error('Supabase update error:', error.message)
-  }
-
+  if (error) console.error('Supabase update error:', error.message)
   revalidatePath('/dashboard')
 }
 
@@ -47,9 +62,6 @@ export async function deleteTask(taskId: string) {
   const supabase = await createClient()
   const { error } = await supabase.from('tasks').delete().eq('id', taskId)
 
-  if (error) {
-    console.error('Supabase delete error:', error.message)
-  }
-
+  if (error) console.error('Supabase delete error:', error.message)
   revalidatePath('/dashboard')
 }
