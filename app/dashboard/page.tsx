@@ -15,8 +15,9 @@ async function WorkspaceContent() {
 
   const { data: tasks } = await supabase
     .from('tasks')
-    .select('*')
+    .select('*, task_comments(*)')
     .order('created_at', { ascending: false })
+
 
   return (
     <>

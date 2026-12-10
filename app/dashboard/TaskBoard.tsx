@@ -1,7 +1,21 @@
 'use client'
 
 import { useState } from 'react'
-import { updateTask, updateTaskStatus, deleteTask } from './actions'
+import {
+  updateTask,
+  updateTaskStatus,
+  deleteTask,
+  addComment,
+  deleteComment,
+} from './actions'
+
+export type TaskComment = {
+  id: string
+  task_id: string
+  author_email: string
+  body: string
+  created_at: string
+}
 
 export type Task = {
   id: string
@@ -11,6 +25,7 @@ export type Task = {
   priority: 'low' | 'medium' | 'high'
   due_date: string | null
   created_at: string
+  task_comments?: TaskComment[]
 }
 
 const COLUMNS = [
@@ -32,10 +47,31 @@ function toLocalDatetimeInput(isoString: string | null) {
   return new Date(date.getTime() - offset).toISOString().slice(0, 16)
 }
 
+function formatTimezoneDueDate(isoString: string) {
+  const date = new Date(isoString)
+  const isOverdue = date.getTime() < Date.now()
+  const localStr = date.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZoneName: 'short',
+  })
+  const utcStr = date.toLocaleString('en-GB', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'UTC',
+  })
+
+  return { localStr, utcStr, isOverdue }
+}
 export default function TaskBoard({ tasks }: { tasks: Task[] }) {
   const [searchQuery, setSearchQuery] = useState('')
   const [priorityFilter, setPriorityFilter] = useState<'all' | 'low' | 'medium' | 'high'>('all')
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null)
+  const [openCommentsId, setOpenCommentsId] = useState<string | null>(null)
 
   const filteredTasks = tasks.filter((task) => {
     const matchesSearch =
@@ -115,6 +151,10 @@ export default function TaskBoard({ tasks }: { tasks: Task[] }) {
 
                 {colTasks.map((task) => {
                   const isEditing = editingTaskId === task.id
+                  const isCommentsOpen = openCommentsId === task.id
+                  const comments = [...(task.task_comments || [])].sort(
+                    (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+                  )
 
                   if (isEditing) {
                     return (
@@ -174,6 +214,7 @@ export default function TaskBoard({ tasks }: { tasks: Task[] }) {
                       </form>
                     )
                   }
+                  const dueInfo = task.due_date ? formatTimezoneDueDate(task.due_date) : null
 
                   return (
                     <div
@@ -195,13 +236,20 @@ export default function TaskBoard({ tasks }: { tasks: Task[] }) {
                         <p className="text-xs text-slate-400">{task.description}</p>
                       )}
 
-                      {task.due_date && (
-                        <p className="text-[11px] text-slate-500">
-                          UTC: {new Date(task.due_date).toUTCString().slice(0, 22)}
-                        </p>
+                      {dueInfo && (
+                        <div
+                          className={`text-[11px] px-2.5 py-1.5 rounded border flex flex-wrap items-center justify-between gap-1 ${
+                            dueInfo.isOverdue && task.status !== 'done'
+                              ? 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                              : 'bg-slate-900/80 border-slate-800 text-slate-400'
+                          }`}
+                        >
+                          <span>Local: {dueInfo.localStr}</span>
+                          <span>({dueInfo.utcStr} UTC)</span>
+                        </div>
                       )}
 
-                      <div className="flex items-center justify-between pt-2 border-t border-slate-900 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-900 text-xs">
                         <div className="flex gap-2">
                           {COLUMNS.filter((c) => c.id !== task.status).map((target) => (
                             <form
@@ -217,6 +265,14 @@ export default function TaskBoard({ tasks }: { tasks: Task[] }) {
 
                         <div className="flex items-center gap-3">
                           <button
+                            onClick={() =>
+                              setOpenCommentsId(isCommentsOpen ? null : task.id)
+                            }
+                            className="text-slate-300 hover:text-indigo-400 cursor-pointer"
+                          >
+                            Updates ({comments.length})
+                          </button>
+                          <button
                             onClick={() => setEditingTaskId(task.id)}
                             className="text-slate-400 hover:text-slate-200 cursor-pointer"
                           >
@@ -226,9 +282,66 @@ export default function TaskBoard({ tasks }: { tasks: Task[] }) {
                             <button className="text-rose-400 hover:underline cursor-pointer">
                               Delete
                             </button>
-                            </form>
+                          </form>
                         </div>
                       </div>
+
+                      {isCommentsOpen && (
+                        <div className="pt-3 border-t border-slate-900 space-y-3">
+                          {comments.length === 0 ? (
+                            <p className="text-[11px] text-slate-500">
+                              No async updates yet. Leave a status note below.
+                            </p>
+                          ) : (
+                            <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                              {comments.map((comment) => (
+                                <div
+                                  key={comment.id}
+                                  className="bg-slate-900/80 border border-slate-800 rounded p-2 text-xs space-y-1"
+                                >
+                                  <div className="flex items-center justify-between text-[10px] text-slate-400">
+                                    <span>{comment.author_email.split('@')[0]}</span>
+                                    <div className="flex items-center gap-2">
+                                      <span>
+                                        {new Date(comment.created_at).toLocaleTimeString([], {
+                                          hour: '2-digit',
+                                          minute: '2-digit',
+                                        })}
+                                      </span>
+                                      <form action={deleteComment.bind(null, comment.id)}>
+                                        <button className="text-rose-400 hover:underline cursor-pointer">
+                                          ×
+                                        </button>
+                                      </form>
+                                    </div>
+                                  </div>
+                                  <p className="text-slate-200">{comment.body}</p>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          <form
+                            action={async (formData) => {
+                              await addComment(task.id, formData)
+                            }}
+                            className="flex gap-2"
+                          >
+                            <input
+                              name="body"
+                              required
+                              placeholder="Post an async update..."
+                              className="flex-1 px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded text-xs focus:outline-none focus:border-indigo-500"
+                            />
+                            <button
+                              type="submit"
+                              className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-xs font-medium cursor-pointer"
+                            >
+                              Post
+                            </button>
+                          </form>
+                        </div>
+                      )}
                     </div>
                   )
                 })}

@@ -65,3 +65,33 @@ export async function deleteTask(taskId: string) {
   if (error) console.error('Supabase delete error:', error.message)
   revalidatePath('/dashboard')
 }
+
+export async function addComment(taskId: string, formData: FormData) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user || !user.email) return
+
+  const body = (formData.get('body') as string)?.trim()
+  if (!body) return
+
+  const { error } = await supabase.from('task_comments').insert({
+    task_id: taskId,
+    user_id: user.id,
+    author_email: user.email,
+    body,
+  })
+
+  if (error) console.error('Supabase comment insert error:', error.message)
+  revalidatePath('/dashboard')
+}
+
+export async function deleteComment(commentId: string) {
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from('task_comments')
+    .delete()
+    .eq('id', commentId)
+
+  if (error) console.error('Supabase comment delete error:', error.message)
+  revalidatePath('/dashboard')
+}
