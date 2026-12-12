@@ -46,3 +46,29 @@ export async function signout() {
   revalidatePath('/', 'layout')
   redirect('/login')
 }
+
+export async function demoLogin() {
+  const supabase = await createClient()
+
+  const email = process.env.NEXT_PUBLIC_DEMO_EMAIL || 'demo@asyncflow.dev'
+  const password = process.env.NEXT_PUBLIC_DEMO_PASSWORD || 'DemoPass123!'
+
+  const { error: signInError } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  })
+
+  if (signInError) {
+    const { error: signUpError } = await supabase.auth.signUp({
+      email,
+      password,
+    })
+    if (signUpError) {
+      redirect(`/login?error=${encodeURIComponent(signUpError.message)}`)
+    }
+  }
+
+  revalidatePath('/', 'layout')
+  redirect('/dashboard')
+}
+
