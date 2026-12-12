@@ -35,18 +35,14 @@ export default function HomePage() {
         </p>
 
         <div className="pt-4 flex flex-wrap items-center justify-center gap-4">
-          <Link
-            href="/login"
+          
+                   <Link
+            href="/login?demo=true"
             className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-xl shadow-lg shadow-indigo-500/20 transition"
           >
             ⚡ Try 1-Click Recruiter Demo
           </Link>
-          <Link
-            href="/login"
-            className="px-6 py-3 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 text-sm font-semibold rounded-xl transition"
-          >
-            Create Account
-          </Link>
+
         </div>
       </main>
 
