@@ -31,7 +31,7 @@ export default function HomePage() {
 
         <p className="text-slate-400 text-sm sm:text-base max-w-2xl mx-auto">
           AsyncFlow pairs Kanban task workflows with dual Local + UTC deadlines, threaded async
-          updates, and PostgreSQL Row Level Security for remote engineering teams.
+          updates, and PostgreSQL Row Level Security for remote and in-house teams.
         </p>
 
         <div className="pt-4 flex flex-wrap items-center justify-center gap-4">
